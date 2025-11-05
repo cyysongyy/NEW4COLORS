@@ -1,20 +1,548 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-Hant">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>情緒顏色遊戲</title>
-    <link rel="stylesheet" href="style.css" />
-  </head>
-  <!--
-    首頁：展示遊戲標題與副標題，提供開始按鈕進入規則頁面。
-    使用紅色背景圖片以呼應封面幻燈片的氛圍。
-  -->
-  <body class="bg-red">
-    <div class="page">
-      <h1>情緒顏色遊戲</h1>
-      <p>用顏色探索你的情緒</p>
-      <a class="button" href="rules.html">開始</a>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>情緒顏色遊戲 · SEL 互動版</title>
+<meta name="theme-color" content="#0b1020" />
+<style>
+  :root{
+    --bg:#0b1020;
+    --panel:#131a33;
+    --text:#e8ecff;
+    --muted:#aab3ff;
+    --accent:#56b2ff;
+    --ok:#4ade80;
+    --warn:#fbbf24;
+    --bad:#f87171;
+    --blue:#3b82f6;
+    --green:#22c55e;
+    --yellow:#eab308;
+    --red:#ef4444;
+    --card-r:18px;
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family: system-ui, -apple-system, "Noto Sans TC", "PingFang TC", Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(1200px 900px at 70% -10%, #142147, var(--bg));
+    color:var(--text); display:flex; align-items:center; justify-content:center;
+  }
+  .app{width:min(960px, 100%); padding:clamp(12px, 2vw, 24px)}
+  header{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px
+  }
+  .brand{display:flex; gap:12px; align-items:center}
+  .logo{
+    width:44px; height:44px; border-radius:12px; background:linear-gradient(145deg, #5ee7df, #b490ca);
+    box-shadow:var(--shadow);
+    display:grid; place-items:center; font-weight:800; letter-spacing:.5px; color:#0b1020;
+  }
+  h1{font-size:clamp(20px, 3.2vw, 28px); margin:0}
+  .muted{color:var(--muted); font-size:.95rem}
+  .panel{
+    background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(0,0,0,.08));
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:20px; box-shadow:var(--shadow); padding:16px;
+  }
+  .row{display:grid; gap:14px}
+  .center{display:grid; place-items:center; text-align:center}
+  .btn{
+    appearance:none; border:0; border-radius:14px; padding:14px 18px; font-weight:700;
+    color:#0b1020; background:var(--accent); cursor:pointer; box-shadow:var(--shadow);
+    transition:transform .08s ease, filter .2s ease, background .2s ease;
+    touch-action:manipulation; user-select:none;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn.secondary{background:#2e3a6d; color:var(--text)}
+  .btn.ghost{background:transparent; color:var(--muted); border:1px solid rgba(255,255,255,.14)}
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:14px;
+  }
+  @media (min-width:720px){ .grid{grid-template-columns:repeat(4, 1fr)} }
+
+  /* 色卡 */
+  .card{
+    position:relative; border-radius:var(--card-r); padding:16px; min-height:140px; overflow:hidden;
+    display:flex; flex-direction:column; justify-content:space-between; box-shadow:var(--shadow); cursor:pointer;
+    transform:translateZ(0); transition:transform .15s ease, filter .2s ease;
+  }
+  .card:active{transform:scale(.98)}
+  .card .tag{font-size:.8rem; font-weight:800; opacity:.95}
+  .card h3{margin:.2em 0 0; font-size:clamp(18px, 2.6vw, 22px)}
+  .bubble{
+    position:absolute; inset:auto -16px -16px auto; width:90px; height:90px; border-radius:50%;
+    filter:blur(6px) saturate(1.2); opacity:.55; animation:float 6s ease-in-out infinite;
+  }
+  @keyframes float{
+    0%{transform:translateY(0)}
+    50%{transform:translateY(-12px)}
+    100%{transform:translateY(0)}
+  }
+  .red{ background:linear-gradient(160deg, #3b0a0a, #230606); border:1px solid rgba(255,90,90,.3) }
+  .red .tag{color:#ffd1d1}
+  .red h3{color:#ffb3b3}
+  .red .bubble{background:radial-gradient(#ff8a8a, transparent)}
+  .yellow{ background:linear-gradient(160deg, #3a2b07, #201804); border:1px solid rgba(255,230,100,.3) }
+  .yellow .tag{color:#fff0a6}
+  .yellow h3{color:#ffe28c}
+  .yellow .bubble{background:radial-gradient(#ffe28c, transparent)}
+  .green{ background:linear-gradient(160deg, #0c2b16, #06150b); border:1px solid rgba(120,255,160,.3) }
+  .green .tag{color:#b8ffd2}
+  .green h3{color:#a7f3d0}
+  .green .bubble{background:radial-gradient(#a7f3d0, transparent)}
+  .blue{ background:linear-gradient(160deg, #0a1d3a, #050f1f); border:1px solid rgba(120,180,255,.3) }
+  .blue .tag{color:#c9dcff}
+  .blue h3{color:#bcd4ff}
+  .blue .bubble{background:radial-gradient(#9cc2ff, transparent)}
+
+  /* 流程頁 */
+  .screen{display:none}
+  .screen.active{display:block; animation:fadeIn .35s ease}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+  .task{
+    display:grid; gap:14px; padding:12px; border-radius:16px; background:#10162b; border:1px solid rgba(255,255,255,.08)
+  }
+  .progress{height:8px; width:100%; background:#1a2142; border-radius:999px; overflow:hidden}
+  .progress > i{display:block; height:100%; width:0%; background:linear-gradient(90deg, #6ee7ff, #a78bfa)}
+  .chips{display:flex; flex-wrap:wrap; gap:8px}
+  .chip{
+    border:1px solid rgba(255,255,255,.16); color:var(--text); padding:8px 12px; border-radius:999px; font-size:.9rem
+  }
+  .choices{display:grid; gap:10px}
+  .choice{
+    display:flex; align-items:center; gap:10px; padding:12px; border-radius:12px; background:#0f1731;
+    border:1px solid rgba(255,255,255,.1); cursor:pointer; transition:transform .08s ease;
+  }
+  .choice:active{transform:scale(.99)}
+  .choice i{font-style:normal; opacity:.85}
+  .sys{
+    display:flex; gap:8px; align-items:center; justify-content:flex-end; margin-top:10px
+  }
+  .toggle{display:inline-flex; align-items:center; gap:8px; font-size:.9rem; color:var(--muted)}
+  .toggle input{accent-color:#9ae6ff; width:22px; height:22px}
+
+  /* 呼吸圈動畫（紅色） */
+  .breather{
+    width:min(64vw, 260px); height:min(64vw, 260px); border-radius:50%;
+    background:radial-gradient(circle at 50% 50%, rgba(255,255,255,.15), rgba(255,255,255,.04));
+    border:1px solid rgba(255,255,255,.18);
+    display:grid; place-items:center; margin-inline:auto;
+    animation:breath 8s ease-in-out infinite;
+  }
+  @keyframes breath{
+    0%{transform:scale(0.85)}
+    50%{transform:scale(1)}
+    100%{transform:scale(0.85)}
+  }
+  .breather b{font-size:1.05rem; color:#ffd1d1}
+
+  /* 輕敲泡泡（黃色） */
+  .bubble-area{
+    position:relative; height:220px; border-radius:16px; overflow:hidden;
+    background:radial-gradient(800px 300px at 50% 120%, rgba(255,255,255,.06), transparent);
+    border:1px solid rgba(255,255,255,.08);
+    touch-action:manipulation;
+  }
+  .tapbubble{
+    position:absolute; width:22px; height:22px; border-radius:50%; background:radial-gradient(#ffe28c, transparent);
+    animation:rise 2.8s linear forwards; filter:saturate(1.2)
+  }
+  @keyframes rise{
+    from{transform:translateY(0); opacity:.95}
+    to{transform:translateY(-240px); opacity:0}
+  }
+
+  /* 小雨＋收集星星（藍色） */
+  .rain{
+    position:relative; height:220px; border-radius:16px; overflow:hidden; background:linear-gradient(180deg, rgba(255,255,255,.05), transparent)
+  }
+  .drop{
+    position:absolute; width:2px; height:14px; background:linear-gradient(#9cc2ff, transparent);
+    top:-20px; opacity:.9; animation:fall 1.2s linear forwards;
+  }
+  @keyframes fall{
+    to{transform:translateY(260px); opacity:0}
+  }
+  .star{
+    position:absolute; width:20px; height:20px; border-radius:50%;
+    background:radial-gradient(circle, #fff, #ffd166 40%, transparent 60%);
+    box-shadow:0 0 16px #ffd166aa;
+  }
+
+  /* 彩帶 */
+  canvas#confetti{position:fixed; inset:0; pointer-events:none}
+
+  /* 成就 */
+  .stats{display:flex; gap:10px; flex-wrap:wrap}
+  .stat{padding:10px 12px; background:#0f1731; border:1px solid rgba(255,255,255,.12); border-radius:12px}
+  .kudos{color:#c7f9cc}
+
+  footer{margin-top:14px; color:var(--muted); font-size:.85rem; text-align:center}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="app">
+
+  <header>
+    <div class="brand">
+      <div class="logo">SEL</div>
+      <div>
+        <h1>情緒顏色遊戲 · 互動版</h1>
+        <div class="muted">用顏色探索情緒，並練習一個小小的應對方法。</div>
+      </div>
     </div>
-  </body>
+    <div class="sys">
+      <label class="toggle"><input id="snd" type="checkbox" checked> 音效</label>
+      <button class="btn ghost" id="reset">重設</button>
+    </div>
+  </header>
+
+  <!-- 首頁 -->
+  <section id="home" class="screen active">
+    <div class="panel row">
+      <div class="center" style="padding:10px 8px 2px">
+        <p class="muted">選一個最貼近你現在心情的顏色，開始！</p>
+      </div>
+      <div class="grid">
+
+        <article class="card red" data-color="red" aria-label="紅色 生氣">
+          <span class="tag">紅色 · 生氣</span>
+          <h3>火山要噴了</h3>
+          <div class="bubble"></div>
+        </article>
+
+        <article class="card yellow" data-color="yellow" aria-label="黃色 焦慮">
+          <span class="tag">黃色 · 焦慮</span>
+          <h3>腦內小劇場</h3>
+          <div class="bubble"></div>
+        </article>
+
+        <article class="card blue" data-color="blue" aria-label="藍色 難過">
+          <span class="tag">藍色 · 難過</span>
+          <h3>下起小小雨</h3>
+          <div class="bubble"></div>
+        </article>
+
+        <article class="card green" data-color="green" aria-label="綠色 快樂">
+          <span class="tag">綠色 · 快樂</span>
+          <h3>能量滿電</h3>
+          <div class="bubble"></div>
+        </article>
+
+      </div>
+
+      <div class="stats">
+        <div class="stat">已練習：<b id="played">0</b> 次</div>
+        <div class="stat">最佳連勝：<b id="streak">0</b></div>
+        <div class="stat">今日完成：<b id="today">0</b>/4 色</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 流程頁 -->
+  <section id="flow" class="screen">
+    <div class="panel row">
+      <div class="progress"><i id="bar"></i></div>
+      <div class="chips" id="colorTag"></div>
+
+      <div id="taskWrap" class="task"></div>
+
+      <div class="choices" id="choices"></div>
+
+      <div class="row" style="grid-template-columns:1fr 1fr">
+        <button class="btn secondary" id="back">返回</button>
+        <button class="btn" id="next">下一步</button>
+      </div>
+    </div>
+    <footer>小提醒：不必做到完美——每前進一點點，就是在訓練大腦面對情緒的「肌肉」。</footer>
+  </section>
+
+</div>
+
+<script>
+  // ===== 狀態 & 工具 =====
+  const $ = s => document.querySelector(s);
+  const $$ = s => document.querySelectorAll(s);
+  const S = {
+    color:null, step:0, played:0, streak:0, todayMask:0
+  };
+  const LS = {
+    load(){
+      try{
+        const v = JSON.parse(localStorage.getItem("sel4_v1")||"{}");
+        Object.assign(S, v);
+      }catch(e){}
+      syncStats();
+    },
+    save(){
+      localStorage.setItem("sel4_v1", JSON.stringify({played:S.played, streak:S.streak, todayMask:S.todayMask}));
+    },
+    bump(color){
+      S.played++; S.streak++;
+      S.todayMask |= (1<<["red","yellow","blue","green"].indexOf(color));
+      LS.save(); syncStats();
+    },
+    reset(){
+      S.played=0; S.streak=0; S.todayMask=0; LS.save(); syncStats();
+    }
+  };
+
+  function syncStats(){
+    $("#played").textContent = S.played|0;
+    $("#streak").textContent = S.streak|0;
+    const done = ["red","yellow","blue","green"].reduce((acc,c,i)=> acc + ((S.todayMask>>i)&1), 0);
+    $("#today").textContent = done;
+  }
+
+  // 音效：WebAudio 簡易蜂鳴
+  let audioCtx = null;
+  function beep(type="ok"){
+    if(!$("#snd").checked) return;
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type="sine";
+    o.frequency.value = (type==="ok")? 660 : (type==="bad"? 180 : 440);
+    g.gain.value = 0.0001;
+    o.connect(g).connect(audioCtx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.2, audioCtx.currentTime+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime+0.20);
+    o.stop(audioCtx.currentTime+0.22);
+  }
+
+  // 彩帶：極簡 confetti
+  const cv = $("#confetti"), cx = cv.getContext("2d");
+  let confs = [];
+  function confetti(){
+    const W = cv.width = innerWidth, H = cv.height = innerHeight;
+    confs = Array.from({length:140}).map(()=>({
+      x: Math.random()*W, y: -10, r: 4+Math.random()*6,
+      vy: 2+Math.random()*3, vx: -2+Math.random()*4,
+      col: `hsl(${Math.random()*360},80%,60%)`
+    }));
+    let t = 0;
+    (function draw(){
+      cx.clearRect(0,0,W,H);
+      confs.forEach(p=>{
+        p.x+=p.vx; p.y+=p.vy; p.vy*=0.995;
+        cx.fillStyle=p.col; cx.beginPath(); cx.arc(p.x,p.y,p.r,0,Math.PI*2); cx.fill();
+      });
+      if(++t<120) requestAnimationFrame(draw); else cx.clearRect(0,0,W,H);
+    })();
+  }
+  addEventListener("resize", ()=>{ cv.width=innerWidth; cv.height=innerHeight; });
+
+  // ===== 任務定義（四色） =====
+  const TASKS = {
+    red:{
+      tag:["紅色","生氣","需要降溫"],
+      steps:[
+        {
+          ui: (wrap)=>{ // 1. 呼吸圈
+            wrap.innerHTML = `
+              <div class="center">
+                <div class="breather"><b>跟著圈：吸氣 4 秒 → 吐氣 4 秒</b></div>
+                <p class="muted">做 3 輪即可，太多也會累。</p>
+              </div>`;
+          },
+          choices:[
+            ["配合呼吸 3 輪", true, "做得好！大腦正在切換到冷靜模式。"],
+            ["我想直接跳過", false, "沒關係，我們再試下一步。"]
+          ]
+        },
+        {
+          ui: (w)=>{ w.innerHTML = `<p>把注意力放到 <b>腳底的觸地感</b> 3 秒，然後鬆開。</p>`; },
+          choices:[
+            ["完成 3 次 3 秒", true, "身體被看見了，情緒就會降一級。"],
+            ["只做 1 次", false, "一點點也可以，繼續。"]
+          ]
+        }
+      ]
+    },
+
+    yellow:{
+      tag:["黃色","焦慮","腦內小劇場"],
+      steps:[
+        {
+          ui:(w)=>{
+            w.innerHTML = `<div class="bubble-area" id="bubbleArea" aria-label="點一下氣泡讓它飛走"></div>
+            <p class="muted">在 8 秒內，<b>戳破 6 個泡泡</b>。把雜訊丟出去！</p>`;
+            const area = $("#bubbleArea");
+            const timer = setInterval(()=>{
+              const b = document.createElement("span");
+              b.className="tapbubble";
+              b.style.left = (8+Math.random()*80)+"%";
+              b.style.bottom = "0";
+              b.addEventListener("pointerdown", ()=>{ b.remove(); taskState.count++; beep("ok");});
+              area.appendChild(b);
+            }, 300);
+            taskState.cleanup = ()=> clearInterval(timer);
+          },
+          choices:[
+            ["我戳到 6 個以上", true, "專注肌肉啟動！"],
+            ["不到 6 個", false, "下個步驟會更容易。"]
+          ],
+          check: ()=> taskState.count>=6
+        },
+        {
+          ui:(w)=>{ w.innerHTML = `<p>把擔心變成句子：<br><i>「如果...，我可以先做 ______。」</i></p>`; },
+          choices:[
+            ["填好了", true, "把未知變成計畫，焦慮就縮小。"],
+            ["我還沒想到", false, "給自己一個暫停鍵也可以。"]
+          ]
+        }
+      ]
+    },
+
+    blue:{
+      tag:["藍色","難過","能量偏低"],
+      steps:[
+        {
+          ui:(w)=>{
+            w.innerHTML = `<div class="rain" id="rain"></div>
+            <p class="muted">收集 <b>3 顆小星星</b>（點一下）。</p>`;
+            const box = $("#rain");
+            taskState.count=0;
+            const rainTimer = setInterval(()=>{
+              const d = document.createElement("i"); d.className="drop";
+              d.style.left = Math.random()*100+"%";
+              box.appendChild(d);
+              setTimeout(()=>d.remove(), 1500);
+            }, 80);
+            const starTimer = setInterval(()=>{
+              const s = document.createElement("i"); s.className="star";
+              s.style.left = 10+Math.random()*80+"%";
+              s.style.top = 40+Math.random()*120+"px";
+              s.addEventListener("pointerdown", ()=>{ s.remove(); taskState.count++; beep("ok");});
+              box.appendChild(s);
+            }, 1200);
+            taskState.cleanup = ()=>{ clearInterval(rainTimer); clearInterval(starTimer); };
+          },
+          choices:[
+            ["我點到了 3 顆", true, "做得好！你在為自己補一點點電。"],
+            ["不到 3 顆", false, "已經很好了，下一步更簡單。"]
+          ],
+          check: ()=> taskState.count>=3
+        },
+        {
+          ui:(w)=>{ w.innerHTML = `<p>寫下一句要對誰說的溫柔話（腦中想像也算）：<br><i>「謝謝你一直在。」</i></p>`; },
+          choices:[
+            ["我說出口了", true, "情緒被看見，悲傷會有出口。"],
+            ["我只想安靜", false, "安靜也是選擇，記住你不是一個人。"]
+          ]
+        }
+      ]
+    },
+
+    green:{
+      tag:["綠色","快樂","分享能量"],
+      steps:[
+        {
+          ui:(w)=>{ w.innerHTML = `<p>今天把這份好心情分享出去：<b>想 1 件你欣賞的人事</b>。</p>`; },
+          choices:[
+            ["我想到了", true, "太棒！分享會讓快樂延長。"],
+            ["先保留給自己", true, "尊重自己也很好。"]
+          ]
+        },
+        {
+          ui:(w)=>{ w.innerHTML = `<p>做個小行動：<b>發出一句讚美或謝謝</b>（面對面、訊息都可）。</p>`; },
+          choices:[
+            ["完成了！", true, "你剛剛點亮了別人的一天。"],
+            ["改天再做", true, "留待下一次也行。"]
+          ]
+        }
+      ]
+    }
+  };
+
+  // ===== 流程控制 =====
+  const home = $("#home"), flow = $("#flow"), taskWrap = $("#taskWrap"), bar = $("#bar"), chips = $("#colorTag"), choices = $("#choices");
+  let taskState = {cleanup:null, count:0};
+
+  function setScreen(id){
+    for(const s of $$(".screen")) s.classList.remove("active");
+    $("#"+id).classList.add("active");
+  }
+
+  function start(color){
+    S.color = color; S.step = 0;
+    chips.innerHTML = TASKS[color].tag.map(t=>`<span class="chip">${t}</span>`).join("");
+    renderStep();
+    setScreen("flow");
+  }
+
+  function renderStep(){
+    const pack = TASKS[S.color], step = pack.steps[S.step];
+    bar.style.width = ((S.step)/(pack.steps.length))*100 + "%";
+    taskWrap.innerHTML = ""; choices.innerHTML = "";
+    taskState.count=0;
+    if(taskState.cleanup) try{ taskState.cleanup(); }catch(e){}
+    step.ui(taskWrap);
+
+    // 建立選項（若有自動判定，會替換結果）
+    step.choices.forEach(([txt, ok, tip], idx)=>{
+      const btn = document.createElement("button");
+      btn.className = "choice";
+      btn.innerHTML = `<i>${idx+1}.</i> <span>${txt}</span>`;
+      btn.addEventListener("click", ()=>{
+        const judged = (typeof step.check==="function") ? step.check() : ok;
+        judged ? success(tip) : fail(tip);
+      });
+      choices.appendChild(btn);
+    });
+
+    $("#next").disabled = true;
+  }
+
+  function success(msg){
+    beep("ok");
+    markResult(true, msg);
+    document.documentElement.style.setProperty("--accent", "#8be9fd");
+  }
+
+  function fail(msg){
+    beep("bad");
+    S.streak = 0; LS.save(); syncStats();
+    markResult(false, msg);
+    document.documentElement.style.setProperty("--accent", "#a78bfa");
+  }
+
+  function markResult(ok, msg){
+    const note = document.createElement("div");
+    note.className = "kudos";
+    note.innerHTML = ok ? `✅ ${msg}` : `📝 ${msg}`;
+    taskWrap.appendChild(note);
+    $("#next").disabled = false;
+  }
+
+  function next(){
+    const pack = TASKS[S.color];
+    if(S.step < pack.steps.length-1){
+      S.step++; renderStep();
+    }else{
+      bar.style.width = "100%";
+      LS.bump(S.color);
+      confetti();
+      setTimeout(()=>{
+        setScreen("home");
+      }, 550);
+    }
+  }
+
+  // ===== 綁定 =====
+  $$(".card").forEach(c => c.addEventListener("click", ()=> start(c.dataset.color)));
+  $("#back").addEventListener("click", ()=> setScreen("home"));
+  $("#next").addEventListener("click", next);
+  $("#reset").addEventListener("click", ()=>{ LS.reset(); beep(); });
+
+  // 啟動
+  LS.load();
+</script>
+</body>
 </html>
